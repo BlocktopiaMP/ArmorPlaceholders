@@ -5,11 +5,12 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 public class PAPIIntegration extends PlaceholderExpansion {
-    public PAPIIntegration(){
+    public PAPIIntegration() {
         this.main = ArmorPlaceholders.getInstance();
     }
 
     private final ArmorPlaceholders main;
+
     @Override
     public boolean persist() {
         return true;
@@ -22,17 +23,17 @@ public class PAPIIntegration extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getIdentifier() {
-        return main.getDescription().getName();
+        return main.getPluginMeta().getName();
     }
 
     @Override
     public @NotNull String getAuthor() {
-        return main.getDescription().getAuthors().toString();
+        return String.join(", ", main.getPluginMeta().getAuthors());
     }
 
     @Override
     public @NotNull String getVersion() {
-        return main.getDescription().getVersion();
+        return main.getPluginMeta().getVersion();
     }
 
     @Override
@@ -42,7 +43,7 @@ public class PAPIIntegration extends PlaceholderExpansion {
         }
 
         if ("calculate".equalsIgnoreCase(identifier) || "calc".equalsIgnoreCase(identifier)) {
-            return String.valueOf(Utils.roundToTwo(main.calculator.calculatePlayerNumber(player, false).result));
+            return String.valueOf(main.calculator.calculatePlayerScore(player));
         }
 
         return null;

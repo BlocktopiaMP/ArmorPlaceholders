@@ -1,45 +1,46 @@
 package io.github.stumper66.armorplaceholders;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.logging.Logger;
 
-@SuppressWarnings("deprecation")
 public class Utils {
-    public final static Logger logger = Bukkit.getLogger();
+    private static final LegacyComponentSerializer LEGACY_AMPERSAND = LegacyComponentSerializer.legacyAmpersand();
 
-    public static @NotNull String colorizeStandardCodes(final @NotNull String msg) {
-        return Bukkit.getName().equalsIgnoreCase("CraftBukkit") ?
-                ChatColor.translateAlternateColorCodes('&', msg) :
-                net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', msg);
+    public static @NotNull Logger getLogger() {
+        final ArmorPlaceholders plugin = ArmorPlaceholders.getInstance();
+        return plugin != null ? plugin.getLogger() : Bukkit.getLogger();
     }
 
-    public static double roundToTwo(final double amount){
+    public static @NotNull Component colorize(final @NotNull String msg) {
+        return LEGACY_AMPERSAND.deserialize(msg);
+    }
+
+    public static double roundToTwo(final double amount) {
         return Math.round(amount * 100.0) / 100.0;
     }
 
     public static @NotNull String capitalize(@NotNull final String str) {
-        final StringBuilder builder = new StringBuilder();
-        final String[] words = str.toLowerCase().split(" "); // each word separated from str
-        for (int i = 0; i < words.length; i++) {
-            final String word = words[i];
-            if (word.isEmpty()) {
-                continue;
-            }
+        final int len = str.length();
+        if (len == 0) return "";
 
-            builder.append(String.valueOf(word.charAt(0)).toUpperCase()); // capitalize first letter
-            if (word.length() > 1) {
-                builder.append(word.substring(1)); // append the rest of the word
-            }
-
-            // if there is another word to capitalize, then add a space
-            if (i < words.length - 1) {
-                builder.append(" ");
+        final StringBuilder builder = new StringBuilder(len);
+        boolean capitalizeNext = true;
+        for (int i = 0; i < len; i++) {
+            final char c = str.charAt(i);
+            if (c == ' ' || c == '_') {
+                builder.append(' ');
+                capitalizeNext = true;
+            } else if (capitalizeNext) {
+                builder.append(Character.toUpperCase(c));
+                capitalizeNext = false;
+            } else {
+                builder.append(Character.toLowerCase(c));
             }
         }
-
         return builder.toString();
     }
 }

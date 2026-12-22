@@ -11,97 +11,107 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Locale;
 
 public class Commands implements CommandExecutor, TabCompleter {
-    public Commands(final @NotNull ArmorPlaceholders main){
+    private static final List<String> SUBCOMMANDS = List.of("info", "calculate", "reload");
+
+    public Commands(final @NotNull ArmorPlaceholders main) {
         this.main = main;
     }
 
     private final ArmorPlaceholders main;
-    private CommandSender sender;
-    private String[] args;
 
     @Override
-    public boolean onCommand(@NotNull final CommandSender sender, final @NotNull Command command, final @NotNull String label, final String @NotNull [] args) {
-        this.sender = sender;
-        this.args = args;
+    public boolean onCommand(
+            final @NotNull CommandSender sender,
+            final @NotNull Command command,
+            final @NotNull String label,
+            final @NotNull String[] args
+    ) {
         if (args.length == 0) return false;
 
-        if ("info".equalsIgnoreCase(args[0])){
-            showInfo();
-        }
-        else if ("calculate".equalsIgnoreCase(args[0])){
-            doCalculate();
-        }
-        else if ("reload".equalsIgnoreCase(args[0])){
-            if (!hasPermissions("reload")) return true;
+        if ("info".equalsIgnoreCase(args[0])) {
+            showInfo(sender);
+        } else if ("calculate".equalsIgnoreCase(args[0])) {
+            doCalculate(sender, args);
+        } else if ("reload".equalsIgnoreCase(args[0])) {
+            if (!hasPermissions(sender, "reload")) return true;
             ConfigLoader.loadConfig();
             main.showConfigInfo();
-            sender.sendMessage("Reload complete");
+            sender.sendMessage(Utils.colorize("&aArmorPlaceholders reload complete."));
+        } else {
+            return false;
         }
 
         return true;
     }
 
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    private boolean hasPermissions(final @Nullable String perm){
-        if (sender.hasPermission("armorplaceholders" + (perm == null ? "" : "." + perm)))
+    private boolean hasPermissions(final @NotNull CommandSender sender, final @Nullable String perm) {
+        if (sender.hasPermission("armorplaceholders" + (perm == null ? "" : "." + perm))) {
             return true;
-        else {
-            sender.sendMessage("You don't have permissions for this command");
-            return false;
         }
+        sender.sendMessage(Utils.colorize("&cYou don't have permissions for this command."));
+        return false;
     }
 
-    private void doCalculate(){
-        if (!hasPermissions("calculate")) return;
+    private void doCalculate(final @NotNull CommandSender sender, final @NotNull String[] args) {
+        if (!hasPermissions(sender, "calculate")) return;
 
-        if (args.length < 2 && !(sender instanceof Player)){
+        if (args.length < 2 && !(sender instanceof Player)) {
             sender.sendMessage("Must specify a player name");
             return;
         }
 
-        Player player;
-        if (args.length >= 2){
+        final Player player;
+        if (args.length >= 2) {
             player = Bukkit.getPlayer(args[1]);
-            if (player == null){
-                sender.sendMessage("The selected player either doesn't exist or is offline.");
+            if (player == null) {
+                sender.sendMessage(Utils.colorize("&cThe selected player either doesn't exist or is offline."));
                 return;
             }
-        }
-        else
+        } else {
             player = (Player) sender;
+        }
 
         final CalculateResult result = main.calculator.calculatePlayerNumber(player, true);
-        sender.sendMessage("\n" + result.info);
+        sender.sendMessage(Utils.colorize("\n" + result.info));
     }
 
-    private void showInfo(){
-        if (!hasPermissions("info")) return;
+    private void showInfo(final @NotNull CommandSender sender) {
+        if (!hasPermissions(sender, "info")) return;
 
-        final String msg = "&9&lArmorPlaceholders " + main.getDescription().getVersion() + "&r\n" +
+        final String msg = "&9&lArmorPlaceholders " + main.getPluginMeta().getVersion() + "&r\n" +
                 "&l-----------------------------\n" +
                 "Plugin created by &9&oStumper66\n" +
                 "&7Contributors: &9&oUltimaOath";
 
-        sender.sendMessage(Utils.colorizeStandardCodes(msg));
+        sender.sendMessage(Utils.colorize(msg));
     }
 
     @Override
-    public @Nullable List<String> onTabComplete(final @NotNull CommandSender sender, final @NotNull Command command, final @NotNull String label, final @NotNull String @NotNull [] args){
-        this.sender = sender;
-        if (!hasPermissions(null)) return null;
+    public @Nullable List<String> onTabComplete(
+            final @NotNull CommandSender sender,
+            final @NotNull Command command,
+            final @NotNull String label,
+            final @NotNull String[] args
+    ) {
+        if (!sender.hasPermission("armorplaceholders")) return List.of();
 
-        if (args.length <= 1)
-            return List.of("info", "calculate", "reload");
-        else if (args.length == 2 && "calculate".equalsIgnoreCase(args[0]) && hasPermissions("calculate")){
+        if (args.length <= 1) {
+            final String prefix = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+            return SUBCOMMANDS.stream()
+                    .filter(s -> s.startsWith(prefix))
+                    .toList();
+        } else if (args.length == 2 && "calculate".equalsIgnoreCase(args[0]) && sender.hasPermission("armorplaceholders.calculate")) {
+            final String prefix = args[1].toLowerCase(Locale.ROOT);
             return Bukkit.getOnlinePlayers().stream()
-                    .sorted(Comparator.comparing((Player n) -> n.getName()))
                     .map(Player::getName)
-                    .collect(Collectors.toList());
+                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix))
+                    .sorted(Comparator.naturalOrder())
+                    .toList();
         }
 
-        return List.of("");
+        return List.of();
     }
 }

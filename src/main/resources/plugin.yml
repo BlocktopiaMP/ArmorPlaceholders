@@ -3,7 +3,7 @@ version: '${project.version}'
 main: io.github.stumper66.armorplaceholders.ArmorPlaceholders
 depend:
   - PlaceholderAPI
-api-version: '1.16'
+api-version: '26.3'
 load: POSTWORLD
 author: stumper66
 description: "${project.description}"
